@@ -5,7 +5,8 @@ hl.window_rule({
 	name = "discord-position",
 	match = { class = "^(discord)$" },
 	-- monitor = "HDMI-A-1",
-	workspace = "9 silent",
+	-- not "silent": switch to 9 and focus Discord when it opens at startup
+	workspace = "9",
 	focus_on_activate = true,
 })
 
@@ -83,7 +84,8 @@ hl.window_rule({
 	focus_on_activate = true,
 })
 
--- Screenshot annotator (scripts/ScreenShot.sh): float it centered on the cursor.
+-- satty, the annotator of the old screenshot flow (scripts/ScreenShot.sh.bak):
+-- float it centered on the cursor.
 hl.window_rule({
 	name = "satty-float",
 	match = { class = "^(com.gabm.satty)$" },
@@ -91,11 +93,12 @@ hl.window_rule({
 	move = "(cursor_x-(window_w*0.5)) (cursor_y-(window_h*0.5))",
 })
 
--- Screenshot freeze + selection overlays: no fade, or grim could catch a
--- half-faded overlay if animations get turned back on.
+-- Screenshot overlay (scripts/ScreenShot.py): no fade, so the frozen frame
+-- replaces the live one in a single step even if animations get turned back
+-- on. hyprpicker and selection (slurp) are the layers of the old flow.
 hl.layer_rule({
 	name = "screenshot_no_animation",
-	match = { namespace = "^(hyprpicker|selection)$" },
+	match = { namespace = "^(screenshot|hyprpicker|selection)$" },
 	no_anim = true,
 })
 

@@ -36,6 +36,7 @@ hl.config({
 		accel_profile = "flat",
 		follow_mouse = 1,
 		float_switch_override_focus = false,
+		scroll_factor = 2,
 
 		touchpad = {
 			disable_while_typing = true,

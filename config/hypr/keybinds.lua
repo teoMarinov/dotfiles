@@ -38,6 +38,7 @@ hl.bind(mod .. " + CTRL + W", hl.dsp.exec_cmd(scriptsDir .. "/RandomWallpaper.sh
 hl.bind(mod .. " + CTRL + T", hl.dsp.exec_cmd(scriptsDir .. "/ToggleTouchpad.sh"))
 hl.bind(mod .. " + R", hl.dsp.exec_cmd(scriptsDir .. "/MonitorSetup.sh"))
 hl.bind(mod .. " + ESCAPE", hl.dsp.exec_cmd(scriptsDir .. "/PowerMenu.sh"))
+hl.bind(mod .. " + F1", hl.dsp.exec_cmd(scriptsDir .. "/KeySequence.py")) -- toggle 2,2,4 key loop
 hl.bind(mod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("swaync-client -t")) -- toggle panel
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("swaync-client -d")) -- toggle do not disturb
@@ -72,8 +73,8 @@ hl.bind("CTRL + ALT + Delete", hl.dsp.exit())
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + SHIFT + Q", hl.dsp.exec_cmd(scriptsDir .. "/KillActiveProcess.sh"))
 
--- Freeze → select → annotate (satty) → copy/save. See scripts/ScreenShot.sh.
-hl.bind("Print", hl.dsp.exec_cmd(scriptsDir .. "/ScreenShot.sh"))
+-- Freeze → select → draw → copy/save, all on one overlay. See scripts/ScreenShot.py.
+hl.bind("Print", hl.dsp.exec_cmd(scriptsDir .. "/ScreenShot.py"))
 
 -- ── Navigation ─────────────────────────────────────────────────────────────
 -- key -> direction, for arrows and vim keys (h=left, l=right, k=up, j=down)
@@ -176,7 +177,16 @@ hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- ── App quickstart ─────────────────────────────────────────────────────────
-hl.bind(mod .. " + D", hl.dsp.exec_cmd("discord"))
+-- Focus Discord if it's already running (jumps to its workspace), else launch it.
+-- Re-running `discord` only pings the existing instance, which doesn't focus it.
+hl.bind(mod .. " + D", function()
+	local wins = hl.get_windows({ class = "discord" })
+	if wins and #wins > 0 then
+		hl.dispatch(hl.dsp.focus({ window = "address:" .. wins[1].address }))
+	else
+		hl.exec_cmd("discord")
+	end
+end)
 hl.bind(mod .. " + O", hl.dsp.exec_cmd("obsidian"))
 hl.bind(mod .. " + G", hl.dsp.exec_cmd("steam"))
 hl.bind(mod .. " + I", hl.dsp.exec_cmd("an-anime-game-launcher"))
