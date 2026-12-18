@@ -5,7 +5,6 @@ configuration {
     show-icons:                 true;
     drun-display-format:        "{name}";
     hover-select:               true;
-    scroll-method:              1;      /* continuous: list scrolls under the selection */
     me-select-entry:            "MouseSecondary";
     me-accept-entry:            "MousePrimary";
     font:                       "JetBrainsMono Nerd Font 12";
