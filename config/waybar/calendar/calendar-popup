@@ -1,0 +1,214 @@
+#!/usr/bin/python3
+"""Calendar popup for the Waybar clock.
+
+Run it to open the calendar under the bar; run it again to close it.
+Esc or a click outside the calendar also closes it.
+
+Mouse:  click a day to highlight it (click it again to clear), scroll or
+        use the arrows to change month, click the month name to return to today.
+Keys:   Left/Right or PageUp/PageDown change month, Home returns to today.
+
+Looks are in style.css next to this file.
+"""
+
+import calendar
+import datetime as dt
+from ctypes import CDLL
+from pathlib import Path
+
+# gtk4-layer-shell has to be loaded before GTK pulls in libwayland-client.
+CDLL("libgtk4-layer-shell.so")
+
+import gi
+
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gdk, Gtk
+from gi.repository import Gtk4LayerShell as LayerShell
+
+APP_ID = "local.waybar.calendar"
+STYLE = Path(__file__).with_name("style.css")
+
+TOP_OFFSET = 44  # px from the screen top: bar height 36 + bar margin 2 + gap 6
+FIRST_WEEKDAY = calendar.MONDAY
+SHOW_WEEK_NUMBERS = True
+
+
+class Popup(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app)
+        self.add_css_class("calendar-popup")
+
+        self.shown = dt.date.today().replace(day=1)  # first day of the visible month
+        self.selected = None  # the highlighted date, if any
+        self.dates = [None] * 42  # date behind each day button
+
+        self.card = self.build_card()
+        self.set_child(self.card)
+        self.setup_layer()
+        self.setup_input()
+        self.refresh()
+
+    def build_card(self):
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        card.add_css_class("card")
+        card.set_halign(Gtk.Align.CENTER)
+        card.set_valign(Gtk.Align.START)
+        card.set_margin_top(TOP_OFFSET)
+
+        header = Gtk.Box()
+        header.add_css_class("header")
+        self.title = self.button("title", lambda *_: self.show_month(dt.date.today()))
+        self.title.set_hexpand(True)
+        previous = self.button("nav", lambda *_: self.shift(-1))
+        previous.set_label("‹")
+        following = self.button("nav", lambda *_: self.shift(1))
+        following.set_label("›")
+        for widget in (previous, self.title, following):
+            header.append(widget)
+        card.append(header)
+
+        grid = Gtk.Grid(row_spacing=2, column_spacing=2)
+        first_column = 1 if SHOW_WEEK_NUMBERS else 0
+        for column in range(7):
+            name = calendar.day_abbr[(FIRST_WEEKDAY + column) % 7][:2]
+            label = Gtk.Label(label=name)
+            label.add_css_class("weekday")
+            grid.attach(label, first_column + column, 0, 1, 1)
+
+        self.weeks = []
+        self.days = []
+        for row in range(6):
+            if SHOW_WEEK_NUMBERS:
+                week = Gtk.Label()
+                week.add_css_class("week")
+                grid.attach(week, 0, row + 1, 1, 1)
+                self.weeks.append(week)
+            for column in range(7):
+                day = self.button("day", self.on_day_clicked, len(self.days))
+                grid.attach(day, first_column + column, row + 1, 1, 1)
+                self.days.append(day)
+        card.append(grid)
+        return card
+
+    @staticmethod
+    def button(css_class, handler, *args):
+        button = Gtk.Button(focusable=False)
+        button.add_css_class(css_class)
+        button.connect("clicked", handler, *args)
+        return button
+
+    def setup_layer(self):
+        """Cover the whole screen, above the bar, so any click outside the card lands here."""
+        LayerShell.init_for_window(self)
+        LayerShell.set_namespace(self, "waybar-calendar")
+        LayerShell.set_layer(self, LayerShell.Layer.OVERLAY)
+        for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM, LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
+            LayerShell.set_anchor(self, edge, True)
+        # -1: ignore the bar's reserved strip, so the card stays put when the bar auto-hides.
+        LayerShell.set_exclusive_zone(self, -1)
+        LayerShell.set_keyboard_mode(self, LayerShell.KeyboardMode.ON_DEMAND)
+
+    def setup_input(self):
+        click = Gtk.GestureClick(button=0)  # any mouse button
+        click.connect("pressed", self.on_pressed)
+        self.add_controller(click)
+
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self.on_key)
+        self.add_controller(keys)
+
+        flags = Gtk.EventControllerScrollFlags
+        scroll = Gtk.EventControllerScroll.new(flags.VERTICAL | flags.DISCRETE)
+        scroll.connect("scroll", self.on_scroll)
+        self.card.add_controller(scroll)
+
+    def refresh(self):
+        today = dt.date.today()
+        lead = (self.shown.weekday() - FIRST_WEEKDAY) % 7  # days shown from the previous month
+        first = self.shown - dt.timedelta(days=lead)
+
+        self.title.set_label(self.shown.strftime("%B %Y"))
+        for index, button in enumerate(self.days):
+            day = first + dt.timedelta(days=index)
+            self.dates[index] = day
+            classes = ["day"]
+            if day.month != self.shown.month:
+                classes.append("other-month")
+            if day == today:
+                classes.append("today")
+            if day == self.selected:
+                classes.append("selected")
+            button.set_label(str(day.day))
+            button.set_css_classes(classes)
+        for row, label in enumerate(self.weeks):
+            midweek = first + dt.timedelta(days=row * 7 + 3)
+            label.set_label(str(midweek.isocalendar().week))
+
+    def show_month(self, day):
+        self.shown = day.replace(day=1)
+        self.refresh()
+
+    def shift(self, months):
+        index = self.shown.year * 12 + self.shown.month - 1 + months
+        if 12 <= index < 9999 * 12:  # stay inside the years datetime can represent
+            self.show_month(dt.date(index // 12, index % 12 + 1, 1))
+
+    def on_day_clicked(self, _button, index):
+        day = self.dates[index]
+        self.selected = None if day == self.selected else day
+        self.show_month(day)
+
+    def on_scroll(self, _controller, _dx, dy):
+        if dy:
+            self.shift(1 if dy > 0 else -1)
+        return True
+
+    def on_key(self, _controller, keyval, _keycode, _state):
+        if keyval == Gdk.KEY_Escape:
+            self.close()
+        elif keyval in (Gdk.KEY_Left, Gdk.KEY_Page_Up):
+            self.shift(-1)
+        elif keyval in (Gdk.KEY_Right, Gdk.KEY_Page_Down):
+            self.shift(1)
+        elif keyval == Gdk.KEY_Home:
+            self.show_month(dt.date.today())
+        else:
+            return False
+        return True
+
+    def on_pressed(self, _gesture, _presses, x, y):
+        target = self.pick(x, y, Gtk.PickFlags.DEFAULT)
+        inside = target is not None and (target == self.card or target.is_ancestor(self.card))
+        if not inside:
+            self.close()
+
+
+def load_style():
+    provider = Gtk.CssProvider()
+    provider.load_from_path(str(STYLE))
+    Gtk.StyleContext.add_provider_for_display(
+        Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+    )
+
+
+def on_activate(app):
+    # The app is single-instance: a second launch lands here in the first
+    # process, which makes running the script again a toggle.
+    window = app.get_active_window()
+    if window:
+        window.close()
+    else:
+        load_style()
+        Popup(app).present()
+
+
+def main():
+    app = Gtk.Application(application_id=APP_ID)
+    app.connect("activate", on_activate)
+    return app.run()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

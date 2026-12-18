@@ -44,6 +44,9 @@
     "clock": {
         "format": "{:%H:%M %a, %b %d}",
         "locale": "en_GB.UTF-8",
+        // Click opens the calendar popup; the hover tooltip calendar is off.
+        "on-click": "~/.config/waybar/calendar/calendar-popup",
+        "tooltip": false,
         "tooltip-format": "<tt><big>{calendar}</big></tt>",
         "calendar": {
             "mode": "month",
