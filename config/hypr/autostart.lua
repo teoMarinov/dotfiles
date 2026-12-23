@@ -3,6 +3,7 @@
 
 hl.on("hyprland.start", function()
   hl.exec_cmd(configDir .. "/initial-boot.sh")
+  hl.exec_cmd(configDir .. "/scripts/ToggleBoost.sh restore") -- re-apply saved CPU boost choice
 
   hl.exec_cmd("waybar")
   hl.exec_cmd("awww-daemon")

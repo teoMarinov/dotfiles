@@ -7,7 +7,7 @@ it behaves the same inside a game. Selecting, drawing, copying and saving all
 happen on that one overlay; no second window opens.
 
   drag                    select an area (edges resize, drag inside moves)
-  toolbar / P L A R M T   pen, line, arrow, rectangle, marker, text
+  toolbar / 1-5, T        pen, line, arrow, rectangle, marker, text
   scroll                  stroke width / text size
   Shift while drawing     snap lines to 45°, rectangles to squares
   Ctrl+Z                  undo
@@ -99,13 +99,13 @@ from gi.repository import Gtk4LayerShell as LayerShell  # noqa: E402
 NAMESPACE = "screenshot"  # layer namespace, matched by a layer_rule in window-rules.lua
 SAVE_NAME = "Screenshot_%Y-%m-%d_%H-%M-%S.png"
 
-# Toolbars: (id, tooltip, shortcut letter)
+# Toolbars: (id, tooltip, shortcut key)
 TOOLS = [
-    ("pen", "Pen", "p"),
-    ("line", "Line", "l"),
-    ("arrow", "Arrow", "a"),
-    ("rect", "Rectangle", "r"),
-    ("marker", "Marker", "m"),
+    ("pen", "Pen", "1"),
+    ("line", "Line", "2"),
+    ("arrow", "Arrow", "3"),
+    ("rect", "Rectangle", "4"),
+    ("marker", "Marker", "5"),
     ("text", "Text", "t"),
     ("color", "Colour", None),
     ("undo", "Undo  Ctrl+Z", None),
@@ -130,9 +130,9 @@ ICON = 16
 MIN_WIDTH, MAX_WIDTH = 1, 12
 EDGE_OUT, EDGE_IN = 6, 3  # how far outside / inside the border still grabs an edge
 
-# X11 keycodes of the shortcut letters, for when the active layout is not
+# X11 keycodes of the letter shortcuts, for when the active layout is not
 # Latin (us,bg here): Ctrl+C stays on the physical C key.
-KEYCODES = {38: "a", 54: "c", 39: "s", 52: "z", 33: "p", 46: "l", 27: "r", 58: "m", 28: "t"}
+KEYCODES = {38: "a", 54: "c", 39: "s", 52: "z", 28: "t"}
 
 RESIZE_CURSORS = {
     (-1, -1): "nw-resize", (0, -1): "n-resize", (1, -1): "ne-resize", (1, 0): "e-resize",
@@ -1072,7 +1072,7 @@ class App:
         ctrl = state & Gdk.ModifierType.CONTROL_MASK
         shift = state & Gdk.ModifierType.SHIFT_MASK
         letter = chr(Gdk.keyval_to_unicode(Gdk.keyval_to_lower(keyval)) or 0)
-        if not "a" <= letter <= "z":
+        if not (letter.isascii() and letter.isalnum()):
             letter = KEYCODES.get(keycode)
 
         if keyval == Gdk.KEY_Escape:

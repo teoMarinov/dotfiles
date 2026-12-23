@@ -43,6 +43,7 @@ hl.bind(mod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("swaync-client -t")) -- toggle panel
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("swaync-client -d")) -- toggle do not disturb
 hl.bind(mod .. " + W", hl.dsp.exec_cmd(scriptsDir .. "/ToggleWaybarAutoHide.sh")) -- toggle waybar auto-hide
+hl.bind(mod .. " + ALT + P", hl.dsp.exec_cmd(scriptsDir .. "/ToggleBoost.sh")) -- toggle CPU turbo boost
 
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + SPACE", hl.dsp.window.fullscreen({ mode = 1 })) -- maximize window
