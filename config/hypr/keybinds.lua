@@ -38,7 +38,6 @@ hl.bind(mod .. " + CTRL + W", hl.dsp.exec_cmd(scriptsDir .. "/RandomWallpaper.sh
 hl.bind(mod .. " + CTRL + T", hl.dsp.exec_cmd(scriptsDir .. "/ToggleTouchpad.sh"))
 hl.bind(mod .. " + R", hl.dsp.exec_cmd(scriptsDir .. "/MonitorSetup.sh"))
 hl.bind(mod .. " + ESCAPE", hl.dsp.exec_cmd(scriptsDir .. "/PowerMenu.sh"))
-hl.bind(mod .. " + F1", hl.dsp.exec_cmd(scriptsDir .. "/KeySequence.py")) -- toggle 2,2,4 key loop
 hl.bind(mod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("swaync-client -t")) -- toggle panel
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("swaync-client -d")) -- toggle do not disturb
