@@ -193,5 +193,3 @@ hl.bind(mod .. " + I", hl.dsp.exec_cmd("an-anime-game-launcher"))
 hl.bind(mod .. " + equal", hl.dsp.exec_cmd("kate"))
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("rofi -show calc -modi calc -no-show-match -no-sort"))
 
--- ── Hyprwspr ────────────────────────────────────────────────────────────────
-hl.bind(mod .. " + ALT + SPACE", hl.dsp.exec_cmd("/usr/lib/hyprwhspr/config/hyprland/hyprwhspr-tray.sh record"))
